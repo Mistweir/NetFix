@@ -2,8 +2,6 @@
 
 [English summary](README.en.md) · [操作手册](docs/runbook.md) · [架构说明](docs/architecture.md) · [安全策略](SECURITY.md) · [网页上传到 GitHub](docs/github-web-upload.md) · [发布到 GitHub](docs/publishing.md)
 
-把一次真实 Windows 网络事故中临时写的一堆 `.bat` / `.ps1`，整理成一个可维护、可回滚、可放到 U 盘直接运行的小项目。
-
 核心场景：**网卡 Code 56 / NET 类配置损坏 → 建立远程通道 → 修复 → 回滚**。
 
 > 这不是“一键修好所有网络问题”的万能工具。它是一套**有明确故障树、每步可预览、每步可回滚**的救援脚本。第一次使用请先跑只读诊断。
