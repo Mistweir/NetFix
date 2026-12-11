@@ -1,0 +1,13 @@
+{
+  "linkNet": "192.168.137",
+  "linkOctet": 2,
+  "sshdPort": 2222,
+  "shellPort": 4444,
+  "remoteUser": "netfix",
+  "outputDir": "out",
+  "firewallScopeToLinkNet": true,
+  "sshConnectTimeout": 8,
+  "relays": ["serveo.net", "localhost.run"],
+  "vendorOpenSshZip": "vendor\\OpenSSH-Win64.zip",
+  "relaxSshPermissions": false
+}

@@ -1,0 +1,9 @@
+{
+  "linkNet": "192.168.137",
+  "linkOctet": 2,
+  "sshdPort": 2222,
+  "shellPort": 4444,
+  "remoteUser": "netfix",
+  "firewallScopeToLinkNet": true,
+  "relays": ["serveo.net", "localhost.run"]
+}
