@@ -1,6 +1,11 @@
 # NetFix v2 — Windows 网络急救工具
 
-[English summary](README.en.md) · [操作手册](docs/runbook.md) · [架构说明](docs/architecture.md) · [安全策略](SECURITY.md)
+[![ci](https://github.com/Mistweir/NetFix/actions/workflows/ci.yml/badge.svg)](https://github.com/Mistweir/NetFix/actions/workflows/ci.yml)
+[![docs](https://github.com/Mistweir/NetFix/actions/workflows/pages.yml/badge.svg)](https://mistweir.github.io/NetFix/)
+[![license: MIT](https://img.shields.io/badge/license-MIT-2dd4bf)](LICENSE)
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE)](https://learn.microsoft.com/powershell/)
+
+[English summary](README.en.md) · [在线文档](https://mistweir.github.io/NetFix/) · [操作手册](docs/runbook.md) · [架构说明](docs/architecture.md) · [安全策略](SECURITY.md)
 
 核心场景：**网卡 Code 56 / NET 类配置损坏 → 建立远程通道 → 修复 → 回滚**。
 

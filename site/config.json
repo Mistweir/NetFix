@@ -1,0 +1,16 @@
+{
+  "repo": "Mistweir/NetFix",
+  "title": "NetFix",
+  "brand": "NetFix",
+  "eyebrow": "WINDOWS NETWORK RESCUE TOOLKIT",
+  "tagline": "把“网络坏了”变成一组可预览、可回滚的动作：诊断 → 修复 → 远程接入 → 撤销。",
+  "description": "NetFix：Windows 网络急救工具。针对 Code 56 / NET 类损坏 / sshd 起不来，提供故障树、逐步确认与回滚。",
+  "accent": "#60a5fa",
+  "sources": ["README.md", "docs/*.md"],
+  "group_of": {"README.md": "总览", "docs": "文档"},
+  "group_order": ["总览", "文档"],
+  "order": ["README.md", "docs/runbook.md", "docs/architecture.md", "docs/transports.md", "docs/publishing.md", "docs/github-web-upload.md"],
+  "stats": [["17", "个动作"], ["PS 5.1+", "运行环境"], ["MIT", "许可证"]],
+  "hero_art": "<span class=\"c\"># 故障树（只读）</span>\n  NIC Code 56 · NET 类为空 · sshd 失败\n            │\n            ▼\n  <span class=\"k\">诊断</span> → <span class=\"k\">预览</span> → <span class=\"k\">确认</span> → <span class=\"k\">回滚</span>\n            │\n            ▼\n  远程通道：SSH / 隧道 / 协助机\n\n  <span class=\"c\">每一步都写 journal，失败可撤销</span>",
+  "footer": "仅用于自有或获授权的 Windows 机器"
+}

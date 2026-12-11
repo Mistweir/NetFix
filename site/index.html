@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetFix</title>
+<meta name="description" content="NetFix：Windows 网络急救工具。针对 Code 56 / NET 类损坏 / sshd 起不来，提供故障树、逐步确认与回滚。">
+<meta property="og:title" content="NetFix">
+<meta property="og:description" content="NetFix：Windows 网络急救工具。针对 Code 56 / NET 类损坏 / sshd 起不来，提供故障树、逐步确认与回滚。">
+<meta name="color-scheme" content="dark light">
+<style>
+:root{
+  --bg:#070b12;--bg2:#0a111c;--panel:#0d1624;--panel2:#111c2e;
+  --text:#e6edf7;--muted:#8fa3bb;--line:rgba(148,163,184,.16);
+  --acc:#60a5fa;--acc2:#818cf8;--warn:#fbbf24;--code:#0a1422;
+  --shadow:0 24px 70px rgba(0,0,0,.45);--r:16px;
+}
+[data-theme="light"]{
+  --bg:#f6f8fb;--bg2:#eef2f7;--panel:#ffffff;--panel2:#f1f5f9;
+  --text:#0f172a;--muted:#55657a;--line:rgba(15,23,42,.12);
+  --code:#f1f5f9;--shadow:0 20px 50px rgba(15,23,42,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{margin:0;background:radial-gradient(1100px 520px at 82% -10%,rgba(94,234,212,.13),transparent 60%),var(--bg);color:var(--text);font:15.5px/1.75 "Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:"JetBrains Mono",Consolas,"Cascadia Code",monospace;font-size:.92em}
+#bar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));z-index:60}
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:10px 22px;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;color:var(--text);letter-spacing:.2px}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 16px var(--acc)}
+.top .sp{flex:1}
+.search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;min-width:200px}
+.search input{border:0;outline:0;background:transparent;color:var(--text);width:150px;font-size:13.5px}
+.search kbd{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.iconbtn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:7px 11px;cursor:pointer;font-size:14px}
+.iconbtn:hover{border-color:var(--acc)}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:36px;align-items:center;max-width:1180px;margin:0 auto;padding:72px 26px 54px}
+.eyebrow{display:inline-block;font-size:11.5px;letter-spacing:2.4px;color:var(--acc);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--panel)}
+.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.08;margin:18px 0 14px;letter-spacing:-1px}
+.hero h1 span{background:linear-gradient(120deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--muted);font-size:16.5px;max-width:58ch;margin:0 0 22px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:11px;padding:10px 16px;border:1px solid var(--line);color:var(--text);background:var(--panel);font-weight:600;font-size:13.5px}
+.btn.primary{background:linear-gradient(120deg,var(--acc),#2dd4bf);color:#04211d;border:0}
+.btn:hover{text-decoration:none;border-color:var(--acc)}
+.stats{display:flex;gap:26px;margin-top:28px;flex-wrap:wrap}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:11.5px;color:var(--muted);letter-spacing:.6px}
+.art{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.art .bar2{display:flex;gap:6px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.art .bar2 i{width:10px;height:10px;border-radius:50%;background:#2a3a4f;display:block}
+.art .bar2 i:nth-child(1){background:#f87171}.art .bar2 i:nth-child(2){background:#fbbf24}.art .bar2 i:nth-child(3){background:#34d399}
+.art pre{margin:0;padding:18px 18px 20px;font-size:12.2px;line-height:1.65;color:#b7c6da;overflow:auto}
+.art pre .k{color:var(--acc)}.art pre .c{color:#64748b}
+main{display:grid;grid-template-columns:280px minmax(0,1fr);gap:34px;max-width:1180px;margin:0 auto;padding:20px 26px 80px;align-items:start}
+.side{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;padding-right:6px}
+.side h4{font-size:11px;letter-spacing:1.6px;color:var(--muted);margin:18px 0 6px;text-transform:uppercase}
+.side a{display:block;color:var(--muted);font-size:13.2px;padding:5px 9px;border-radius:8px;border-left:2px solid transparent;line-height:1.45}
+.side a:hover{color:var(--text);background:var(--panel);text-decoration:none}
+.side a.active{color:var(--acc);border-left-color:var(--acc);background:var(--panel)}
+.content{min-width:0}
+section.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:30px 34px;margin:0 0 26px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+section.card>h2{margin:0 0 4px;font-size:23px;letter-spacing:-.3px}
+.src{font-size:11.5px;color:var(--muted);font-family:Consolas,monospace;margin-bottom:16px}
+.content h3{font-size:19px;margin:26px 0 10px}
+.content h4{font-size:16.5px;margin:22px 0 8px}
+.content h5{font-size:15px;margin:18px 0 6px;color:var(--muted)}
+.content p{margin:10px 0}
+.content ul,.content ol{padding-left:22px;margin:10px 0}
+.content li{margin:4px 0}
+.content blockquote{margin:14px 0;padding:10px 16px;border-left:3px solid var(--acc);background:var(--panel2);border-radius:0 10px 10px 0;color:var(--muted)}
+.content hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.content code{background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:#c7f5ec}
+.content pre.code{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;margin:14px 0;position:relative}
+.content pre.code code{background:none;border:0;padding:0;color:#cfe3f5;font-size:12.8px;line-height:1.7}
+.content pre.code[data-lang]:not([data-lang=""])::before{content:attr(data-lang);position:absolute;top:8px;right:12px;font-size:10.5px;color:var(--muted);letter-spacing:.8px}
+.tw{overflow:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--panel2);font-weight:600}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--panel2) 55%,transparent)}
+.hit{outline:2px solid var(--acc);outline-offset:6px;border-radius:var(--r)}
+.empty{color:var(--muted);text-align:center;padding:40px}
+footer{max-width:1180px;margin:0 auto;padding:26px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;display:flex;gap:16px;flex-wrap:wrap}
+footer .sp{flex:1}
+@media (max-width:960px){
+  .hero{grid-template-columns:1fr;padding-top:46px}.art{order:-1}
+  main{grid-template-columns:1fr;padding:10px 16px 60px}
+  .side{position:fixed;inset:56px auto 0 0;width:min(82vw,320px);background:var(--bg);border-right:1px solid var(--line);padding:12px 14px;transform:translateX(-105%);transition:.25s;z-index:45;max-height:none}
+  .side.open{transform:none;box-shadow:var(--shadow)}
+  #menu{display:inline-flex}
+  section.card{padding:22px 18px}
+}
+@media print{.top,.side,.cta,#bar{display:none}main{display:block}section.card{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<header class="top">
+  <a class="brand" href="#top"><span class="dot"></span>NetFix</a>
+  <span class="sp"></span>
+  <span class="search"><input id="q" placeholder="搜索内容…" aria-label="搜索"><kbd>Ctrl K</kbd></span>
+  <span id="hits" style="font-size:12px;color:var(--muted)"></span>
+  <button class="iconbtn" id="menu" title="目录" style="display:none">☰</button>
+  <button class="iconbtn" id="theme" title="切换主题">◐</button>
+  <a class="iconbtn" href="https://github.com/Mistweir/NetFix" title="GitHub">GitHub</a>
+</header>
+<a id="top"></a>
+<section class="hero">
+  <div>
+    <span class="eyebrow">WINDOWS NETWORK RESCUE TOOLKIT</span>
+    <h1>NetFix</h1>
+    <p class="lede">把“网络坏了”变成一组可预览、可回滚的动作：诊断 → 修复 → 远程接入 → 撤销。</p>
+    <div class="cta">
+      <a class="btn primary" href="#s1">开始阅读</a>
+      <a class="btn" href="https://github.com/Mistweir/NetFix">源码 / Star</a>
+      <a class="btn" href="https://github.com/Mistweir/NetFix/blob/main/README.md">README</a>
+    </div>
+    <div class="stats"><div class="stat"><b>17</b><span>个动作</span></div><div class="stat"><b>PS 5.1+</b><span>运行环境</span></div><div class="stat"><b>MIT</b><span>许可证</span></div></div>
+  </div>
+  <div class="art">
+    <div class="bar2"><i></i><i></i><i></i></div>
+    <pre><
+s
+p
+a
+n
+ 
+c
+l
+a
+s
+s
+=
+"
+c
+"
+>
+#
+ 
+故
+障
+树
+（
+只
+读
+）
+<
+/
+s
+p
+a
+n
+>
+
+
+ 
+ 
+N
+I
+C
+ 
+C
+o
+d
+e
+ 
+5
+6
+ 
+·
+ 
+N
+E
+T
+ 
+类
+为
+空
+ 
+·
+ 
+s
+s
+h
+d
+ 
+失
+败
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+│
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+▼
+
+
+ 
+ 
+<
+s
+p
+a
+n
+ 
+c
+l
+a
+s
+s
+=
+"
+k
+"
+>
+诊
+断
+<
+/
+s
+p
+a
+n
+>
+ 
+→
+ 
+<
+s
+p
+a
+n
+ 
+c
+l
+a
+s
+s
+=
+"
+k
+"
+>
+预
+览
+<
+/
+s
+p
+a
+n
+>
+ 
+→
+ 
+<
+s
+p
+a
+n
+ 
+c
+l
+a
+s
+s
+=
+"
+k
+"
+>
+确
+认
+<
+/
+s
+p
+a
+n
+>
+ 
+→
+ 
+<
+s
+p
+a
+n
+ 
+c
+l
+a
+s
+s
+=
+"
+k
+"
+>
+回
+滚
+<
+/
+s
+p
+a
+n
+>
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+│
+
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+▼
+
+
+ 
+ 
+远
+程
+通
+道
+：
+S
+S
+H
+ 
+/
+ 
+隧
+道
+ 
+/
+ 
+协
+助
+机
+
+
+
+
+ 
+ 
+<
+s
+p
+a
+n
+ 
+c
+l
+a
+s
+s
+=
+"
+c
+"
+>
+每
+一
+步
+都
+写
+ 
+j
+o
+u
+r
+n
+a
+l
+，
+失
+败
+可
+撤
+销
+<
+/
+s
+p
+a
+n
+></pre>
+  </div>
+</section>
+<main>
+  <aside class="side"><h4>总览</h4><a href="#s1">NetFix v2 — Windows 网络急救工具</a><h4>文档</h4><a href="#s2">NetFix 操作手册</a><a href="#s3">Architecture</a><a href="#s4">远程通道对比</a><a href="#s5">发布到 GitHub</a><a href="#s6">不用 git：在 GitHub 网页直接上传</a></aside>
+  <div class="content">
+    <section class="card" id="s1" data-text="netfix v2 — windows 网络急救工具 ! ci https://github.com/mistweir/netfix/actions/workflows/ci.yml/badge.svg https://github.com/mistweir/netfix/actions/workflows/ci.yml ! docs https://github.com/mistweir/netfix/actions/workflows/pages.yml/badge.svg https://mistweir.github.io/netfix/ ! license: mit https://img.shields.io/badge/license-mit-2dd4bf license ! powershell https://img.shields.io/badge/powershell-5.1%2b-5391fe https://learn.microsoft.com/powershell/ english summary readme.en.md · 在线文档 https://mistweir.github.io/netfix/ · 操作手册 docs/runbook.md · 架构说明 docs/architecture.md · 安全策略 security.md 核心场景： 网卡 code 56 / net 类配置损坏 → 建立远程通道 → 修复 → 回滚 。 这不是“一键修好所有网络问题”的万能工具。它是一套 有明确故障树、每步可预览、每步可回滚 的救援脚本。第一次使用请先跑只读诊断。 目录 - 项目定位 项目定位 - 这次修掉了哪些“用不了” 这次修掉了哪些用不了 - 环境要求 环境要求 - 快速开始 快速开始 - 动作列表 动作列表 - 典型流程 典型流程 - 配置 配置 - 安全说明 安全说明 - 测试与打包 测试与打包 - 常见问题 常见问题 - 已知限制 已知限制 - 贡献与许可 贡献与许可 项目定位 适合： - 自己的 windows 电脑/测试机网络栈损坏（code 56、net 类配置为空、sshd 起不来）； - 需要临时建立一条远程通道，把机器救回来； - 需要在事后把改过的账户、防火墙、服务、静态 ip 干净地撤销。 不适合： - 没有授权的第三方机器； - 需要长期驻留、隐藏、绕过安全控制的场景； - 希望完全无人值守、无需确认的批量操作。 这次修掉了哪些“用不了” 旧问题 v2 处理 --- --- 只认 c:\program files\openssh ，win11 自带的 system32\openssh 全部报“sshd.exe 不存在” resolve-netfixopenssh 依次查 program files、system32、 get-command 、 sshd 服务的 pathname 缺 bin\openssh-win64.zip / ssh\id ed25519 时安装和连接必然失败 系统组件 → vendor\openssh-win64.zip → windows 可选功能；客户端缺失也会补装；密钥缺失自动生成 提权时丢参数， -dryrun 可能变成真执行； -keepssh 失效 提权统一走 get-netfixelevationarguments ，所有绑定参数原样保留，并通过自测 reinstall-nic 写死两个设备 instanceid，换机器失效 自动发现所有 cm prob need class config 设备 fix-netclass / repair-system 写死 oem28/oem52/oem61 解析 pnputil /enum-drivers ，按 net 类 guid 动态发现 restore-all 依赖写死日期的 .reg 备份 所有写操作写入 out\journal.jsonl ，回滚按日志倒序撤销；旧版可用 -legacy / -backupfile setup-remoteaccess 的 ssh 自测没加 batchmode ，会卡在密码输入 自测改为读取 ssh banner；公钥测试统一 batchmode=yes directserver / remoteshell-server 无认证监听 0.0.0.0 并执行任意命令 随机令牌 + hmac-sha256 校验 + 启动确认；防火墙只放行本机实际网段 tunnel-link 会杀掉所有 ssh 进程 只结束自己上一次记录的隧道 pid 报告散落在脚本目录 每次运行固定生成 out\runs\ \ （日志、transcript、journal、备份、报告） powershell 5.1 读取无 bom utf-8 中文乱码 所有 .ps1/.psm1/.psd1 统一 utf-8 with bom ，由测试和 ci 强制 在 wi-fi / vmware / 幽灵网卡上设点对点 ip、防火墙网段写死 网卡分类排除 wi-fi/蓝牙/虚拟/wan miniport；防火墙按实际 ipv4 计算 cidr repair-system 把 netio.sys / ndis.sys 当成 system32 下的文件 改为检查 system32\drivers 额外加固： - sshd config 写入 allowusers ，只允许救援账户登录。 - 远程账户创建前需要确认；命令通道启动前也需要确认。 - run.json 中的 token 写为 。 - 用户 profile 从 profilelist 解析，不再假设 c:\users\ 。 - 安装 openssh server 时按需补装 openssh client。 - reinstall-nic 检查 windows 10 1903+ 的 pnputil /remove-device 支持。 - github ci 运行自测、psscriptanalyzer 和打包。 环境要求 - windows 10 1903+ 或 windows 11 - windows powershell 5.1 （不需要 powershell 7，不依赖 pester） - 管理员权限（大部分修复/通道动作需要；只读诊断不需要） - 可选：官方 openssh-win64.zip 放在 vendor\ ，用于完全离线安装 openssh server 快速开始 1. 从 github releases 下载 netfix-2.0.0.zip ，解压到 u 盘或本地目录。 2. 在故障机上双击 netfix.cmd 。 3. 先选 diagnose （只读），根据报告里的“下一步建议”继续。 4. 对任何修复动作，先加 -dryrun 看它准备做什么： 5. 去掉 -dryrun 执行；破坏性动作会要求输入 yes 。 6. 收尾时查看并执行回滚： 动作列表 id 角色 风险 说明 --- --- --- --- diagnose 故障机 只读 网卡 / pnp / net 类 / openssh / 连通性，生成报告 netclass 故障机 修复 -stage analyze\ scan\ rebuild\ drivers\ all ；支持 -dryrun reinstall-nic 故障机 修复 自动发现 code 56 设备并卸载重装（win10 1903+） repair-system 故障机 修复 sfc / dism / 动态驱动重装（长时间） net-reset 故障机 破坏性 netcfg -d ，所有网卡会暂时消失，必须重启 setup-ssh 故障机 修复 查找/安装 openssh、配置、账户、密钥、防火墙 ssh-service 故障机 修复 注册/修正 sshd 服务，授予认证特权 ssh-task 故障机 修复 计划任务 + system 运行 sshd fallback 故障机 修复 重启网卡、pnp 扫描、必要时静态 ip bth-link 故障机 通道 蓝牙 pan；防火墙按真实蓝牙网段 direct-server 故障机 通道 局域网命令通道，令牌认证 + 启动确认 tunnel 故障机 通道 serveo / localhost.run 反向隧道 shell-server 故障机 通道 命令通道 + 可选公网隧道 rollback 故障机 修复 按 journal 回滚； -keepssh 保留账户和服务 probe 协助机 只读 链路/网段/端口/私钥探测 connect 协助机 只读 ssh 连接故障机 shell-client 协助机 只读 命令通道客户端 查看完整列表： 典型流程 a. 网卡 code 56 / net 类损坏 仍不行再按破坏性递增： netclass -stage drivers → reinstall-nic → repair-system → net-reset （最后手段）。 b. 建立远程访问 完成后会打印： - 本机所有可用 ipv4； - ssh 端口和用户名； - 随机密码（只显示一次，不写入日志）； - 私钥路径（ ssh\id ed25519 ）； - 协助机连接命令。 服务起不来： c. 没有可用网络 - 蓝牙： .\netfix.ps1 -action bth-link - 同网段直连： .\netfix.ps1 -action direct-server - 有互联网但不同网段： .\netfix.ps1 -action tunnel d. 协助机 配置 默认值在 config\netfix.default.json 。本机覆盖写到 config\netfix.local.json （已被 .gitignore 忽略）： 也可以运行时指定： 安全说明 完整策略见 security.md security.md 。三个要点： 1. 只在自己的或明确授权的机器上使用。 2. direct-server / shell-server 本质是 远程代码执行 。它们需要令牌、启动确认和网段防火墙，但不是沙箱；用完立即关闭并回滚。非交互/自动化运行时必须显式加 -yes ，否则确认会取消。 3. 隧道是第三方中转，流量经过对方服务器；只用于临时救援。 其他行为： - 不再使用旧的固定密码 fix@2026 net ； setup-ssh 每次生成随机密码，只打印到控制台。 - run.json 中的 token 会写成 。 - ssh 私钥、 out\ 、 config\netfix.local.json 都不会进入发布包。 - 无遥测、无外传报告；只有动作显式发起的网络请求。 仓库结构 测试与打包 测试覆盖： - 所有脚本语法、utf-8 bom； - 动作清单 schema、id 唯一、函数存在； - 已批准 powershell 动词； - 配置合并、cidr、hmac 帧、随机密码/令牌； - journal 读写、回滚 dry-run； - 提权参数保留（ -dryrun 、 -keepssh 、 -backupfile 等）； - run.json 不泄漏 token； - 网卡分类不把 wi-fi/蓝牙/虚拟网卡当成有线； - 仓库元数据文件存在。 ci 在 windows-latest 上运行同一套测试 + psscriptanalyzer + 打包，见 .github/workflows/ci.yml 。 常见问题 q: 为什么必须先跑 diagnose ？ 它会区分“pnp 报 code 56”“net 类配置为空”“openssh 没装”“只是没链路”等不同原因。直接跑 net-reset 会掩盖真正的问题。 q: -dryrun 真的不会改东西吗？ 所有写操作前置检查 $context.dryrun ，不会写注册表、账户、防火墙、服务或 journal。 setup-ssh -dryrun 在未安装 openssh 的机器上只显示“将安装”，不会安装。 q: 提权后参数还在吗？ 在。 get-netfixelevationarguments 会把所有绑定参数重建到子进程命令行；自测覆盖了 -dryrun 、 -yes 、 -keepssh 、 -port 、 -stage 、 -backupfile 、 -config 。 q: rollback 默认保留 ssh 吗？ 不保留。默认撤销服务、计划任务和临时账户；需要保留时加 -keepssh 。 q: 为什么没有内置 openssh 二进制？ 项目不打包第三方二进制。优先用 windows 自带可选功能；离线场景请把官方 openssh-win64.zip 放到 vendor\openssh-win64.zip 。 q: 连不上怎么办？ 协助机先跑 probe ，确认同网段、tcp 端口和 banner；故障机跑 diagnose 看 sshd 是否监听、是否被其他进程占用端口。 q: 报告在哪？ out\runs\ \ ： log.txt 、 transcript.txt 、 journal.jsonl 、 reports\ 、 backup\ 。分享前请脱敏。 已知限制 - net-reset （ netcfg -d ）是破坏性操作，必须重启；不要在远程且没有备用通道时执行。 - reinstall-nic 依赖 windows 10 1903+ 的 pnputil /remove-device 。 - sfc / dism / 驱动重装耗时较长，ci 无法完整覆盖。 - 命令通道不是沙箱；令牌泄漏等于把机器交出去。 - 公共中转可能限流或被屏蔽。 - 只验证了 windows 10/11 + powershell 5.1；powershell 7 未作为目标平台测试。 - 破坏性路径无法在 ci 中执行，发布前请在 vm 快照中验证。 贡献与许可 - 贡献指南： contributing.md contributing.md - 安全问题： security.md security.md - 许可证： mit license 如果这个项目帮你救回了一台机器，欢迎补充你的故障树和 diagnose 报告（记得脱敏）。"><h2>NetFix v2 — Windows 网络急救工具</h2><div class="src">README.md</div><h3>NetFix v2 — Windows 网络急救工具</h3>
+<p><a href="https://github.com/Mistweir/NetFix/actions/workflows/ci.yml"><img src="https://github.com/Mistweir/NetFix/actions/workflows/ci.yml/badge.svg" alt="ci" loading="lazy"></a> <a href="https://mistweir.github.io/NetFix/"><img src="https://github.com/Mistweir/NetFix/actions/workflows/pages.yml/badge.svg" alt="docs" loading="lazy"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2dd4bf" alt="license: MIT" loading="lazy"></a> <a href="https://learn.microsoft.com/powershell/"><img src="https://img.shields.io/badge/PowerShell-5.1%2B-5391FE" alt="PowerShell" loading="lazy"></a></p>
+<p><a href="README.en.md">English summary</a> · <a href="https://mistweir.github.io/NetFix/">在线文档</a> · <a href="docs/runbook.md">操作手册</a> · <a href="docs/architecture.md">架构说明</a> · <a href="SECURITY.md">安全策略</a></p>
+<p>核心场景：<strong>网卡 Code 56 / NET 类配置损坏 → 建立远程通道 → 修复 → 回滚</strong>。</p>
+<blockquote><p>这不是“一键修好所有网络问题”的万能工具。它是一套<strong>有明确故障树、每步可预览、每步可回滚</strong>的救援脚本。第一次使用请先跑只读诊断。</p></blockquote>
+<h4>目录</h4>
+<ul><li><a href="#项目定位">项目定位</a></li><li><a href="#这次修掉了哪些用不了">这次修掉了哪些“用不了”</a></li><li><a href="#环境要求">环境要求</a></li><li><a href="#快速开始">快速开始</a></li><li><a href="#动作列表">动作列表</a></li><li><a href="#典型流程">典型流程</a></li><li><a href="#配置">配置</a></li><li><a href="#安全说明">安全说明</a></li><li><a href="#测试与打包">测试与打包</a></li><li><a href="#常见问题">常见问题</a></li><li><a href="#已知限制">已知限制</a></li><li><a href="#贡献与许可">贡献与许可</a></li></ul>
+<h4>项目定位</h4>
+<p><strong>适合：</strong></p>
+<ul><li>自己的 Windows 电脑/测试机网络栈损坏（Code 56、NET 类配置为空、sshd 起不来）；</li><li>需要临时建立一条远程通道，把机器救回来；</li><li>需要在事后把改过的账户、防火墙、服务、静态 IP 干净地撤销。</li></ul>
+<p><strong>不适合：</strong></p>
+<ul><li>没有授权的第三方机器；</li><li>需要长期驻留、隐藏、绕过安全控制的场景；</li><li>希望完全无人值守、无需确认的批量操作。</li></ul>
+<h4>这次修掉了哪些“用不了”</h4>
+<div class="tw"><table><thead><tr><th>旧问题</th><th>v2 处理</th></tr></thead><tbody><tr><td>只认 <code>C:\Program Files\OpenSSH</code>，Win11 自带的 <code>System32\OpenSSH</code> 全部报“sshd.exe 不存在”</td><td><code>Resolve-NetFixOpenSsh</code> 依次查 Program Files、System32、<code>Get-Command</code>、<code>sshd</code> 服务的 <code>PathName</code></td></tr><tr><td>缺 <code>bin\OpenSSH-Win64.zip</code> / <code>ssh\id_ed25519</code> 时安装和连接必然失败</td><td>系统组件 → <code>vendor\OpenSSH-Win64.zip</code> → Windows 可选功能；客户端缺失也会补装；密钥缺失自动生成</td></tr><tr><td>提权时丢参数，<code>-DryRun</code> 可能变成真执行；<code>-KeepSSH</code> 失效</td><td>提权统一走 <code>Get-NetFixElevationArguments</code>，所有绑定参数原样保留，并通过自测</td></tr><tr><td><code>Reinstall-NIC</code> 写死两个设备 InstanceId，换机器失效</td><td>自动发现所有 <code>CM_PROB_NEED_CLASS_CONFIG</code> 设备</td></tr><tr><td><code>Fix-NetClass</code> / <code>Repair-System</code> 写死 <code>oem28/oem52/oem61</code></td><td>解析 <code>pnputil /enum-drivers</code>，按 NET 类 GUID 动态发现</td></tr><tr><td><code>Restore-All</code> 依赖写死日期的 <code>.reg</code> 备份</td><td>所有写操作写入 <code>out\journal.jsonl</code>，回滚按日志倒序撤销；旧版可用 <code>-Legacy</code> / <code>-BackupFile</code></td></tr><tr><td><code>Setup-RemoteAccess</code> 的 ssh 自测没加 <code>BatchMode</code>，会卡在密码输入</td><td>自测改为读取 SSH banner；公钥测试统一 <code>BatchMode=yes</code></td></tr><tr><td><code>DirectServer</code> / <code>RemoteShell-Server</code> 无认证监听 <code>0.0.0.0</code> 并执行任意命令</td><td>随机令牌 + HMAC-SHA256 校验 + 启动确认；防火墙只放行本机实际网段</td></tr><tr><td><code>Tunnel-Link</code> 会杀掉所有 <code>ssh</code> 进程</td><td>只结束自己上一次记录的隧道 PID</td></tr><tr><td>报告散落在脚本目录</td><td>每次运行固定生成 <code>out\runs\&lt;时间戳&gt;\</code>（日志、transcript、journal、备份、报告）</td></tr><tr><td>PowerShell 5.1 读取无 BOM UTF-8 中文乱码</td><td>所有 <code>.ps1/.psm1/.psd1</code> 统一 UTF-8 <strong>with BOM</strong>，由测试和 CI 强制</td></tr><tr><td>在 Wi-Fi / VMware / 幽灵网卡上设点对点 IP、防火墙网段写死</td><td>网卡分类排除 Wi-Fi/蓝牙/虚拟/WAN Miniport；防火墙按实际 IPv4 计算 CIDR</td></tr><tr><td><code>repair-system</code> 把 <code>netio.sys</code>/<code>ndis.sys</code> 当成 <code>System32</code> 下的文件</td><td>改为检查 <code>System32\drivers</code></td></tr></tbody></table></div>
+<p>额外加固：</p>
+<ul><li><code>sshd_config</code> 写入 <code>AllowUsers &lt;remoteUser&gt;</code>，只允许救援账户登录。</li><li>远程账户创建前需要确认；命令通道启动前也需要确认。</li><li><code>run.json</code> 中的 <code>Token</code> 写为 <code>***</code>。</li><li>用户 profile 从 <code>ProfileList</code> 解析，不再假设 <code>C:\Users\&lt;name&gt;</code>。</li><li>安装 OpenSSH Server 时按需补装 OpenSSH Client。</li><li><code>reinstall-nic</code> 检查 Windows 10 1903+ 的 <code>pnputil /remove-device</code> 支持。</li><li>GitHub CI 运行自测、PSScriptAnalyzer 和打包。</li></ul>
+<h4>环境要求</h4>
+<ul><li>Windows 10 1903+ 或 Windows 11</li><li>Windows PowerShell <strong>5.1</strong>（不需要 PowerShell 7，不依赖 Pester）</li><li>管理员权限（大部分修复/通道动作需要；只读诊断不需要）</li><li>可选：官方 <code>OpenSSH-Win64.zip</code> 放在 <code>vendor\</code>，用于完全离线安装 OpenSSH Server</li></ul>
+<h4>快速开始</h4>
+<ol><li>从 GitHub Releases 下载 <code>NetFix-2.0.0.zip</code>，解压到 U 盘或本地目录。</li><li>在故障机上双击 <code>NetFix.cmd</code>。</li><li>先选 <code>diagnose</code>（只读），根据报告里的“下一步建议”继续。</li><li>对任何修复动作，先加 <code>-DryRun</code> 看它准备做什么：</li></ol>
+<pre class="code" data-lang="powershell"><code>cd E:\NetFix
+powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1 -Action netclass -Stage rebuild -DryRun</code></pre>
+<ol><li>去掉 <code>-DryRun</code> 执行；破坏性动作会要求输入 <code>YES</code>。</li><li>收尾时查看并执行回滚：</li></ol>
+<pre class="code" data-lang="powershell"><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1 -Action rollback -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1 -Action rollback</code></pre>
+<h4>动作列表</h4>
+<div class="tw"><table><thead><tr><th>id</th><th>角色</th><th>风险</th><th>说明</th></tr></thead><tbody><tr><td><code>diagnose</code></td><td>故障机</td><td>只读</td><td>网卡 / PNP / NET 类 / OpenSSH / 连通性，生成报告</td></tr><tr><td><code>netclass</code></td><td>故障机</td><td>修复</td><td>`-Stage analyze\</td><td>scan\</td><td>rebuild\</td><td>drivers\</td><td>all<code>；支持 </code>-DryRun`</td></tr><tr><td><code>reinstall-nic</code></td><td>故障机</td><td>修复</td><td>自动发现 Code 56 设备并卸载重装（Win10 1903+）</td></tr><tr><td><code>repair-system</code></td><td>故障机</td><td>修复</td><td>sfc / DISM / 动态驱动重装（长时间）</td></tr><tr><td><code>net-reset</code></td><td>故障机</td><td>破坏性</td><td><code>netcfg -d</code>，所有网卡会暂时消失，必须重启</td></tr><tr><td><code>setup-ssh</code></td><td>故障机</td><td>修复</td><td>查找/安装 OpenSSH、配置、账户、密钥、防火墙</td></tr><tr><td><code>ssh-service</code></td><td>故障机</td><td>修复</td><td>注册/修正 sshd 服务，授予认证特权</td></tr><tr><td><code>ssh-task</code></td><td>故障机</td><td>修复</td><td>计划任务 + SYSTEM 运行 sshd</td></tr><tr><td><code>fallback</code></td><td>故障机</td><td>修复</td><td>重启网卡、PnP 扫描、必要时静态 IP</td></tr><tr><td><code>bth-link</code></td><td>故障机</td><td>通道</td><td>蓝牙 PAN；防火墙按真实蓝牙网段</td></tr><tr><td><code>direct-server</code></td><td>故障机</td><td>通道</td><td>局域网命令通道，令牌认证 + 启动确认</td></tr><tr><td><code>tunnel</code></td><td>故障机</td><td>通道</td><td>serveo / localhost.run 反向隧道</td></tr><tr><td><code>shell-server</code></td><td>故障机</td><td>通道</td><td>命令通道 + 可选公网隧道</td></tr><tr><td><code>rollback</code></td><td>故障机</td><td>修复</td><td>按 journal 回滚；<code>-KeepSSH</code> 保留账户和服务</td></tr><tr><td><code>probe</code></td><td>协助机</td><td>只读</td><td>链路/网段/端口/私钥探测</td></tr><tr><td><code>connect</code></td><td>协助机</td><td>只读</td><td>SSH 连接故障机</td></tr><tr><td><code>shell-client</code></td><td>协助机</td><td>只读</td><td>命令通道客户端</td></tr></tbody></table></div>
+<p>查看完整列表：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -List</code></pre>
+<h4>典型流程</h4>
+<h5>A. 网卡 Code 56 / NET 类损坏</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action diagnose
+.\netfix.ps1 -Action netclass -Stage analyze
+.\netfix.ps1 -Action netclass -Stage scan
+.\netfix.ps1 -Action netclass -Stage rebuild -DryRun
+.\netfix.ps1 -Action netclass -Stage rebuild</code></pre>
+<p>仍不行再按破坏性递增：<code>netclass -Stage drivers</code> → <code>reinstall-nic</code> → <code>repair-system</code> → <code>net-reset</code>（最后手段）。</p>
+<h5>B. 建立远程访问</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action setup-ssh</code></pre>
+<p>完成后会打印：</p>
+<ul><li>本机所有可用 IPv4；</li><li>SSH 端口和用户名；</li><li>随机密码（只显示一次，不写入日志）；</li><li>私钥路径（<code>ssh\id_ed25519</code>）；</li><li>协助机连接命令。</li></ul>
+<p>服务起不来：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action ssh-service
+# 还不行
+.\netfix.ps1 -Action ssh-task</code></pre>
+<h5>C. 没有可用网络</h5>
+<ul><li>蓝牙：<code>.\netfix.ps1 -Action bth-link</code></li><li>同网段直连：<code>.\netfix.ps1 -Action direct-server</code></li><li>有互联网但不同网段：<code>.\netfix.ps1 -Action tunnel</code></li></ul>
+<h5>D. 协助机</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action probe
+.\netfix.ps1 -Action connect -Target 10.95.218.143 -Port 2222
+.\netfix.ps1 -Action shell-client -HostName 10.95.218.143 -Port 4444 -Token &lt;令牌&gt; -Command "hostname"</code></pre>
+<h4>配置</h4>
+<p>默认值在 <code>config\netfix.default.json</code>。本机覆盖写到 <code>config\netfix.local.json</code>（已被 <code>.gitignore</code> 忽略）：</p>
+<pre class="code" data-lang="json"><code>{
+  "linkNet": "192.168.137",
+  "linkOctet": 2,
+  "sshdPort": 2222,
+  "shellPort": 4444,
+  "remoteUser": "netfix",
+  "firewallScopeToLinkNet": true
+}</code></pre>
+<p>也可以运行时指定：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action setup-ssh -Config D:\netfix.local.json</code></pre>
+<h4>安全说明</h4>
+<p>完整策略见 <a href="SECURITY.md">SECURITY.md</a>。三个要点：</p>
+<ol><li><strong>只在自己的或明确授权的机器上使用。</strong></li><li><code>direct-server</code> / <code>shell-server</code> 本质是<strong>远程代码执行</strong>。它们需要令牌、启动确认和网段防火墙，但不是沙箱；用完立即关闭并回滚。非交互/自动化运行时必须显式加 <code>-Yes</code>，否则确认会取消。</li><li>隧道是第三方中转，流量经过对方服务器；只用于临时救援。</li></ol>
+<p>其他行为：</p>
+<ul><li>不再使用旧的固定密码 <code>Fix@2026#Net</code>；<code>setup-ssh</code> 每次生成随机密码，只打印到控制台。</li><li><code>run.json</code> 中的 <code>Token</code> 会写成 <code>***</code>。</li><li>SSH 私钥、<code>out\</code>、<code>config\netfix.local.json</code> 都不会进入发布包。</li><li>无遥测、无外传报告；只有动作显式发起的网络请求。</li></ul>
+<h4>仓库结构</h4>
+<pre class="code" data-lang=""><code>NetFix/
+├─ NetFix.cmd                 # 双击入口
+├─ netfix.ps1                 # 菜单 / -Action / -List / 提权
+├─ src/
+│  ├─ NetFix.psd1/.psm1
+│  ├─ module/                 # 配置、日志、网络、OpenSSH、journal、通道协议
+│  └─ actions/
+│     ├─ actions.psd1         # 动作清单
+│     ├─ faulty/              # 故障机动作
+│     └─ helper/              # 协助机动作
+├─ config/                    # 配置（local 覆盖不入库）
+├─ docs/                      # runbook / architecture / transports / publishing
+├─ tests/                     # 无 Pester 依赖的自测
+├─ tools/build.ps1            # 打包 ZIP + SHA256
+├─ ssh/                       # 运行时生成密钥（不入库）
+├─ vendor/                    # 可选 OpenSSH-Win64.zip
+├─ out/                       # 运行产物（不入库）
+└─ .github/                   # CI / Release / Issue / PR 模板</code></pre>
+<h4>测试与打包</h4>
+<pre class="code" data-lang="powershell"><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Invoke-Tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1</code></pre>
+<p>测试覆盖：</p>
+<ul><li>所有脚本语法、UTF-8 BOM；</li><li>动作清单 schema、id 唯一、函数存在；</li><li>已批准 PowerShell 动词；</li><li>配置合并、CIDR、HMAC 帧、随机密码/令牌；</li><li>journal 读写、回滚 dry-run；</li><li>提权参数保留（<code>-DryRun</code>、<code>-KeepSSH</code>、<code>-BackupFile</code> 等）；</li><li><code>run.json</code> 不泄漏 token；</li><li>网卡分类不把 Wi-Fi/蓝牙/虚拟网卡当成有线；</li><li>仓库元数据文件存在。</li></ul>
+<p>CI 在 <code>windows-latest</code> 上运行同一套测试 + PSScriptAnalyzer + 打包，见 <code>.github/workflows/ci.yml</code>。</p>
+<h4>常见问题</h4>
+<p><strong>Q: 为什么必须先跑 <code>diagnose</code>？</strong> 它会区分“PnP 报 Code 56”“NET 类配置为空”“OpenSSH 没装”“只是没链路”等不同原因。直接跑 <code>net-reset</code> 会掩盖真正的问题。</p>
+<p><strong>Q: <code>-DryRun</code> 真的不会改东西吗？</strong> 所有写操作前置检查 <code>$Context.DryRun</code>，不会写注册表、账户、防火墙、服务或 journal。<code>setup-ssh -DryRun</code> 在未安装 OpenSSH 的机器上只显示“将安装”，不会安装。</p>
+<p><strong>Q: 提权后参数还在吗？</strong> 在。<code>Get-NetFixElevationArguments</code> 会把所有绑定参数重建到子进程命令行；自测覆盖了 <code>-DryRun</code>、<code>-Yes</code>、<code>-KeepSSH</code>、<code>-Port</code>、<code>-Stage</code>、<code>-BackupFile</code>、<code>-Config</code>。</p>
+<p><strong>Q: <code>rollback</code> 默认保留 SSH 吗？</strong> 不保留。默认撤销服务、计划任务和临时账户；需要保留时加 <code>-KeepSSH</code>。</p>
+<p><strong>Q: 为什么没有内置 OpenSSH 二进制？</strong> 项目不打包第三方二进制。优先用 Windows 自带可选功能；离线场景请把官方 <code>OpenSSH-Win64.zip</code> 放到 <code>vendor\OpenSSH-Win64.zip</code>。</p>
+<p><strong>Q: 连不上怎么办？</strong> 协助机先跑 <code>probe</code>，确认同网段、TCP 端口和 banner；故障机跑 <code>diagnose</code> 看 sshd 是否监听、是否被其他进程占用端口。</p>
+<p><strong>Q: 报告在哪？</strong> <code>out\runs\&lt;时间戳&gt;\</code>：<code>log.txt</code>、<code>transcript.txt</code>、<code>journal.jsonl</code>、<code>reports\</code>、<code>backup\</code>。分享前请脱敏。</p>
+<h4>已知限制</h4>
+<ul><li><code>net-reset</code>（<code>netcfg -d</code>）是破坏性操作，必须重启；不要在远程且没有备用通道时执行。</li><li><code>reinstall-nic</code> 依赖 Windows 10 1903+ 的 <code>pnputil /remove-device</code>。</li><li><code>sfc</code> / <code>DISM</code> / 驱动重装耗时较长，CI 无法完整覆盖。</li><li>命令通道不是沙箱；令牌泄漏等于把机器交出去。</li><li>公共中转可能限流或被屏蔽。</li><li>只验证了 Windows 10/11 + PowerShell 5.1；PowerShell 7 未作为目标平台测试。</li><li>破坏性路径无法在 CI 中执行，发布前请在 VM 快照中验证。</li></ul>
+<h4>贡献与许可</h4>
+<ul><li>贡献指南：<a href="CONTRIBUTING.md">CONTRIBUTING.md</a></li><li>安全问题：<a href="SECURITY.md">SECURITY.md</a></li><li>许可证：<a href="LICENSE">MIT</a></li></ul>
+<p>如果这个项目帮你救回了一台机器，欢迎补充你的故障树和 <code>diagnose</code> 报告（记得脱敏）。</p></section><section class="card" id="s2" data-text="netfix 操作手册 0. 先判断“这台机器现在能做什么” 运行： 报告会明确给出： - 是否有 cm prob need class config （code 56）设备； - net 类配置里哪些子键的 deviceinstanceid 为空； - openssh 到底在哪里（program files / system32 / 未安装）； - ssh 端口是否监听； - 是否有互联网； - 下一步建议。 不要把“诊断”和“修复”混在一起。先拿到报告，再选动作。 1. code 56 / net 类损坏 1.1 分析 看两项： - get-netfixcode56devices ：pnp 层报 code 56 的设备； - get-netfixbadnetclassrows ：注册表 net 类下“有 driverdesc 但 deviceinstanceid 为空”的项。 1.2 按破坏性从小到大 1. 只扫描 ： -stage scan → pnputil /scan-devices 。 2. 重建类项 ： -stage rebuild → 备份 class 键，删除坏子键，再扫描。 3. 重装驱动 ： -stage drivers → 动态解析 pnputil /enum-drivers 中的 net 类 inf， /add-driver /install 。 4. 卸载设备 ： reinstall-nic → 自动发现 code 56 设备， pnputil /remove-device + 扫描。 5. 系统组件 ： repair-system → sfc / dism / 驱动导出重装（耗时 20~60 分钟）。 6. 最后手段 ： net-reset → netcfg -d ，必须重启。 每一步都可以先加 -dryrun ： 1.3 重启后 如果 code 56 消失但链路仍不通，回到 fallback 或 reinstall-nic 。 2. 建立远程访问 2.1 首选：openssh 它会： 1. 查找 program files / system32 / 服务路径中的 sshd； 2. 找不到时依次尝试 vendor\openssh-win64.zip 、windows 可选功能，并按需补装 openssh client； 3. 写 c:\programdata\ssh\sshd config （含 allowusers ）并生成主机密钥； 4. 创建 netfix 账户（随机密码，控制台只显示一次），加入 administrators； 5. 生成/安装公钥到真实 profile（从 profilelist 解析，不假设 c:\users\ ）； 6. 放行 ssh 端口（限制到实际网段）； 7. 启动服务并读 ssh banner 自检，再用公钥做 batchmode=yes 登录测试。 常用开关： - -noipchange ：不改 ip； - -keyonly ：禁用密码登录（没有可用公钥时会自动恢复密码，避免锁死）； - -relaxpermissions ：sshd 对权限特别挑剔时使用（strictmodes no）； - -resetpassword ：重置已存在账户的密码（不会自动删除非 netfix 创建的账户）； - -allowsmbfallback ：额外启用 localaccounttokenfilterpolicy 和 445/135（默认关闭）； - -pubkeypath ：使用已有公钥而不是生成新密钥； - -dryrun ：只展示计划，不安装、不生成密钥、不写配置/账户/防火墙，也不写 journal； - -yes ：非交互运行（如无人值守/自动化）必须加，否则创建管理员账户的确认会取消。 2.2 服务起不来 它会： - 只结束用户会话里的 sshd，不动 system 服务进程； - 用 get-ciminstance win32 service.pathname 核对/修正服务二进制路径； - 授予 seassignprimarytokenprivilege / setcbprivilege / sebackupprivilege / serestoreprivilege / seimpersonateprivilege ； - 启动失败时抓 application 事件日志，并前台跑 8 秒 sshd -d 。 还不行： 计划任务 netfixssh ，以 system 运行 sshd -d ，绕开 scm。 2.3 没有可用网络 - 蓝牙： bth-link - 先完成配对和“蓝牙网络共享”； - 脚本会找到 pan 接口、打印地址、按该网段放行防火墙。 - 同网段直连： direct-server - 生成随机令牌； - 协助机用 shell-client 连。 - 有互联网但不同网段： tunnel - 只结束自己上次的隧道； - 成功后会打印公网主机/端口。 3. 协助机 - probe 只读，确认同网段、ssh 端口、私钥。 - connect 有私钥时 batchmode=yes 免密；没有私钥时回退密码登录。 - 私钥默认在 ssh\id ed25519 （工具包内），也会查 %userprofile%\.ssh\id ed25519 。 命令通道： 4. 回滚 默认撤销： - 本次/历次 journal 里的防火墙规则； - netfixssh 计划任务； - netfix 创建的本地账户； - 静态 ip（恢复原地址/dhcp）； - 服务启动类型/状态； - sshd config 备份恢复； - netfix 安装的可选功能； - 注册表备份导入。 保留 ssh（同时保留临时账户和 administrators 组关系）： 默认回滚会删除 netfix 创建的账户；如果账户是 setup-ssh 之前就存在且不是 netfix 创建的，只会记录“未删除”，不会误删。 旧版遗留： 5. 常见问题 q: 提权后参数丢了吗？ 不会。 assert-netfixadmin 会按绑定参数重建命令行， -dryrun 、 -yes 、 -backupfile 、 -keepssh 、 -config 都会保留，并给子进程加 -nopause 。 q: 为什么没有生成 bin\openssh-win64.zip ？ 项目不内置第三方二进制。优先用 windows 自带 openssh；需要离线安装时把官方 zip 放到 vendor\openssh-win64.zip 。 q: 报告在哪？ out\runs\ \ ： - log.txt ：本工具的结构化日志； - transcript.txt ：完整控制台记录； - journal.jsonl ：本次变更； - reports\ ：诊断报告； - backup\ ：注册表/配置备份。 q: 命令通道安全吗？ 服务端要求 hmac 令牌、启动确认，防火墙默认只放行本机实际网段， run.json 里的 token 写为 。但 invoke-expression 本质上就是远程执行，令牌泄漏等于把机器交出去；用完立即关闭窗口并 rollback 。 q: 隧道为什么失败？ 公共中转可能限流/屏蔽。换 bth-link 或 direct-server 更可靠。 q: 端口显示监听但连不上？ start-netfixsshd 会检查监听进程名；如果不是 sshd ，会明确报告被哪个进程占用，而不是误报成功。用 get-nettcpconnection -localport 和 get-process -id 进一步排查。 q: 为什么 github 上的 powershell 文件必须有 bom？ windows powershell 5.1 对无 bom utf-8 的中文脚本会按 ansi 解析，直接语法错误。 .editorconfig 、 .gitattributes 、测试和 ci 都会检查这一点。 q: 如何验证发布包没有被改动？ 发布页附 sha256sums.txt ；下载后执行："><h2>NetFix 操作手册</h2><div class="src">docs/runbook.md</div><h3>NetFix 操作手册</h3>
+<h4>0. 先判断“这台机器现在能做什么”</h4>
+<p>运行：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action diagnose</code></pre>
+<p>报告会明确给出：</p>
+<ul><li>是否有 <code>CM_PROB_NEED_CLASS_CONFIG</code>（Code 56）设备；</li><li>NET 类配置里哪些子键的 <code>DeviceInstanceID</code> 为空；</li><li>OpenSSH 到底在哪里（Program Files / System32 / 未安装）；</li><li>SSH 端口是否监听；</li><li>是否有互联网；</li><li>下一步建议。</li></ul>
+<p>不要把“诊断”和“修复”混在一起。先拿到报告，再选动作。</p>
+<h4>1. Code 56 / NET 类损坏</h4>
+<h5>1.1 分析</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action netclass -Stage analyze</code></pre>
+<p>看两项：</p>
+<ul><li><code>Get-NetFixCode56Devices</code>：PnP 层报 Code 56 的设备；</li><li><code>Get-NetFixBadNetClassRows</code>：注册表 NET 类下“有 DriverDesc 但 DeviceInstanceID 为空”的项。</li></ul>
+<h5>1.2 按破坏性从小到大</h5>
+<ol><li><strong>只扫描</strong>：<code>-Stage scan</code> → <code>pnputil /scan-devices</code>。</li><li><strong>重建类项</strong>：<code>-Stage rebuild</code> → 备份 Class 键，删除坏子键，再扫描。</li><li><strong>重装驱动</strong>：<code>-Stage drivers</code> → 动态解析 <code>pnputil /enum-drivers</code> 中的 NET 类 INF，<code>/add-driver /install</code>。</li><li><strong>卸载设备</strong>：<code>reinstall-nic</code> → 自动发现 Code 56 设备，<code>pnputil /remove-device</code> + 扫描。</li><li><strong>系统组件</strong>：<code>repair-system</code> → sfc / DISM / 驱动导出重装（耗时 20~60 分钟）。</li><li><strong>最后手段</strong>：<code>net-reset</code> → <code>netcfg -d</code>，必须重启。</li></ol>
+<p>每一步都可以先加 <code>-DryRun</code>：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action netclass -Stage rebuild -DryRun
+.\netfix.ps1 -Action reinstall-nic -DryRun
+.\netfix.ps1 -Action net-reset -DryRun</code></pre>
+<h5>1.3 重启后</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action diagnose
+.\netfix.ps1 -Action netclass -Stage analyze</code></pre>
+<p>如果 Code 56 消失但链路仍不通，回到 <code>fallback</code> 或 <code>reinstall-nic</code>。</p>
+<h4>2. 建立远程访问</h4>
+<h5>2.1 首选：OpenSSH</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action setup-ssh</code></pre>
+<p>它会：</p>
+<ol><li>查找 Program Files / System32 / 服务路径中的 sshd；</li><li>找不到时依次尝试 <code>vendor\OpenSSH-Win64.zip</code>、Windows 可选功能，并按需补装 OpenSSH Client；</li><li>写 <code>C:\ProgramData\ssh\sshd_config</code>（含 <code>AllowUsers &lt;remoteUser&gt;</code>）并生成主机密钥；</li><li>创建 <code>netfix</code> 账户（随机密码，控制台只显示一次），加入 Administrators；</li><li>生成/安装公钥到真实 profile（从 <code>ProfileList</code> 解析，不假设 <code>C:\Users\&lt;name&gt;</code>）；</li><li>放行 SSH 端口（限制到实际网段）；</li><li>启动服务并读 SSH banner 自检，再用公钥做 <code>BatchMode=yes</code> 登录测试。</li></ol>
+<p>常用开关：</p>
+<ul><li><code>-NoIPChange</code>：不改 IP；</li><li><code>-KeyOnly</code>：禁用密码登录（没有可用公钥时会自动恢复密码，避免锁死）；</li><li><code>-RelaxPermissions</code>：sshd 对权限特别挑剔时使用（StrictModes no）；</li><li><code>-ResetPassword</code>：重置已存在账户的密码（不会自动删除非 NetFix 创建的账户）；</li><li><code>-AllowSmbFallback</code>：额外启用 <code>LocalAccountTokenFilterPolicy</code> 和 445/135（默认关闭）；</li><li><code>-PubKeyPath</code>：使用已有公钥而不是生成新密钥；</li><li><code>-DryRun</code>：只展示计划，不安装、不生成密钥、不写配置/账户/防火墙，也不写 journal；</li><li><code>-Yes</code>：非交互运行（如无人值守/自动化）必须加，否则创建管理员账户的确认会取消。</li></ul>
+<h5>2.2 服务起不来</h5>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action ssh-service</code></pre>
+<p>它会：</p>
+<ul><li>只结束用户会话里的 sshd，不动 SYSTEM 服务进程；</li><li>用 <code>Get-CimInstance Win32_Service.PathName</code> 核对/修正服务二进制路径；</li><li>授予 <code>SeAssignPrimaryTokenPrivilege</code> / <code>SeTcbPrivilege</code> / <code>SeBackupPrivilege</code> / <code>SeRestorePrivilege</code> / <code>SeImpersonatePrivilege</code>；</li><li>启动失败时抓 Application 事件日志，并前台跑 8 秒 <code>sshd -d</code>。</li></ul>
+<p>还不行：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action ssh-task</code></pre>
+<p>计划任务 <code>NetFixSSH</code>，以 SYSTEM 运行 <code>sshd -D</code>，绕开 SCM。</p>
+<h5>2.3 没有可用网络</h5>
+<ul><li>蓝牙：<code>bth-link</code></li><li>先完成配对和“蓝牙网络共享”；</li><li>脚本会找到 PAN 接口、打印地址、按该网段放行防火墙。</li><li>同网段直连：<code>direct-server</code></li><li>生成随机令牌；</li><li>协助机用 <code>shell-client</code> 连。</li><li>有互联网但不同网段：<code>tunnel</code></li><li>只结束自己上次的隧道；</li><li>成功后会打印公网主机/端口。</li></ul>
+<h4>3. 协助机</h4>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action probe
+.\netfix.ps1 -Action connect -Target 10.95.218.143 -Port 2222</code></pre>
+<ul><li><code>probe</code> 只读，确认同网段、SSH 端口、私钥。</li><li><code>connect</code> 有私钥时 <code>BatchMode=yes</code> 免密；没有私钥时回退密码登录。</li><li>私钥默认在 <code>ssh\id_ed25519</code>（工具包内），也会查 <code>%USERPROFILE%\.ssh\id_ed25519</code>。</li></ul>
+<p>命令通道：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action shell-client -HostName 10.95.218.143 -Port 4444 -Token &lt;令牌&gt; -Command "hostname"</code></pre>
+<h4>4. 回滚</h4>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action rollback</code></pre>
+<p>默认撤销：</p>
+<ul><li>本次/历次 journal 里的防火墙规则；</li><li><code>NetFixSSH</code> 计划任务；</li><li>NetFix 创建的本地账户；</li><li>静态 IP（恢复原地址/DHCP）；</li><li>服务启动类型/状态；</li><li><code>sshd_config</code> 备份恢复；</li><li>NetFix 安装的可选功能；</li><li>注册表备份导入。</li></ul>
+<p>保留 SSH（同时保留临时账户和 Administrators 组关系）：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action rollback -KeepSSH</code></pre>
+<p>默认回滚会删除 NetFix 创建的账户；如果账户是 <code>setup-ssh</code> 之前就存在且不是 NetFix 创建的，只会记录“未删除”，不会误删。</p>
+<p>旧版遗留：</p>
+<pre class="code" data-lang="powershell"><code>.\netfix.ps1 -Action rollback -Legacy
+.\netfix.ps1 -Action rollback -BackupFile "D:\...\NetClass_backup_20261121_101538.reg"</code></pre>
+<h4>5. 常见问题</h4>
+<p><strong>Q: 提权后参数丢了吗？</strong> 不会。<code>Assert-NetFixAdmin</code> 会按绑定参数重建命令行，<code>-DryRun</code>、<code>-Yes</code>、<code>-BackupFile</code>、<code>-KeepSSH</code>、<code>-Config</code> 都会保留，并给子进程加 <code>-NoPause</code>。</p>
+<p><strong>Q: 为什么没有生成 <code>bin\OpenSSH-Win64.zip</code>？</strong> 项目不内置第三方二进制。优先用 Windows 自带 OpenSSH；需要离线安装时把官方 zip 放到 <code>vendor\OpenSSH-Win64.zip</code>。</p>
+<p><strong>Q: 报告在哪？</strong> <code>out\runs\&lt;时间戳&gt;\</code>：</p>
+<ul><li><code>log.txt</code>：本工具的结构化日志；</li><li><code>transcript.txt</code>：完整控制台记录；</li><li><code>journal.jsonl</code>：本次变更；</li><li><code>reports\</code>：诊断报告；</li><li><code>backup\</code>：注册表/配置备份。</li></ul>
+<p><strong>Q: 命令通道安全吗？</strong> 服务端要求 HMAC 令牌、启动确认，防火墙默认只放行本机实际网段，<code>run.json</code> 里的 token 写为 <code>***</code>。但 <code>Invoke-Expression</code> 本质上就是远程执行，令牌泄漏等于把机器交出去；用完立即关闭窗口并 <code>rollback</code>。</p>
+<p><strong>Q: 隧道为什么失败？</strong> 公共中转可能限流/屏蔽。换 <code>bth-link</code> 或 <code>direct-server</code> 更可靠。</p>
+<p><strong>Q: 端口显示监听但连不上？</strong> <code>Start-NetFixSshd</code> 会检查监听进程名；如果不是 <code>sshd</code>，会明确报告被哪个进程占用，而不是误报成功。用 <code>Get-NetTCPConnection -LocalPort &lt;port&gt;</code> 和 <code>Get-Process -Id &lt;pid&gt;</code> 进一步排查。</p>
+<p><strong>Q: 为什么 GitHub 上的 PowerShell 文件必须有 BOM？</strong> Windows PowerShell 5.1 对无 BOM UTF-8 的中文脚本会按 ANSI 解析，直接语法错误。<code>.editorconfig</code>、<code>.gitattributes</code>、测试和 CI 都会检查这一点。</p>
+<p><strong>Q: 如何验证发布包没有被改动？</strong> 发布页附 <code>SHA256SUMS.txt</code>；下载后执行：</p>
+<pre class="code" data-lang="powershell"><code>Get-FileHash .\NetFix-2.0.0.zip -Algorithm SHA256</code></pre></section><section class="card" id="s3" data-text="architecture netfix is a small, dependency-free windows powershell 5.1 toolkit. the goal is not to be a framework; it is to make emergency network/ssh repair predictable, auditable, and reversible. layers action lifecycle 1. netfix.ps1 loads actions.psd1 and resolves an action id. 2. start-netfixrun creates out\runs\ - \ : - run.json action, machine, options with token redacted - log.txt , transcript.txt - reports\ and backup\ 3. the action function receives $context and $options . 4. if the action needs administrator rights and the process is not elevated, assert-netfixadmin relaunches netfix.ps1 with the same options and exits. the child gets -nopause ; the parent waits and pauses once. 5. mutating steps: - honor -dryrun no mutations, no journal entries ; - ask for confirmation unless -yes ; - record reversible changes with add-netfixjournal . 6. complete-netfixrun stops the transcript and prints the run folder. why an action registry instead of 20 numbered bat files - one launcher, one elevation path, one logging path. - adding an action is one function + one manifest entry. - role faulty / helper , risk read / repair / destructive / transport , and admin requirements are data, not duplicated boilerplate. - the menu and -list are generated from the same registry, so they cannot drift apart. journal and rollback out\journal.jsonl is append-only. each entry records: rollback reads all entries, lists them, and reverses them newest-first. supported types include: - firewall – remove a netfix- rule - scheduled-task – remove netfixssh - local-user / group-membership – remove the temporary account or group membership - static-ip / static-ip-old – remove the netfix address / restore previous ones - service – restore sshd start type and state - file – restore sshd config from the run backup - registry-value – restore a previous registry value - registry-import – re-import a .reg backup net class, netcfg reset - capability – remove a windows optional capability installed by netfix - token-policy – restore localaccounttokenfilterpolicy -keepssh keeps the service, task, account, and group membership, which is the common case when the remote machine is still being used. elevation the old scripts rebuilt the command line by hand and silently dropped switches such as -dryrun and -keepssh . netfix centralizes this in get-netfixelevationarguments , which serializes every bound option, quotes paths with spaces, and appends -nopause . the test suite asserts that -dryrun , -yes , -keepssh , -port , -stage , -backupfile , and -config survive. network classification get-netfixethernetadapters explicitly excludes wi-fi/wlan/802.11, bluetooth, hyper-v/vmware/virtualbox, vpn/tap, loopback, kernel debug, and wan miniport pseudo-adapters. this prevents the old failure mode where a &quot;point-to-point&quot; static ip was assigned to wi-fi or a phantom device. get-netfixlocalscopes computes real cidrs from usable ipv4 addresses, and firewall rules are created with -remoteaddress scopes instead of 0.0.0.0 . ssh discovery resolve-netfixopenssh checks, in order: 1. %programfiles%\openssh\sshd.exe 2. %programfiles x86 %\openssh\sshd.exe 3. %systemroot%\system32\openssh\sshd.exe 4. get-command sshd.exe 5. the sshd service pathname the client and ssh-keygen are resolved from the same directory, then from get-command , then from system32. installation order is: system component → vendor\openssh-win64.zip → windows optional capability. the client capability is installed too if needed for tunnels. logging and secrets - everything is written under out\runs\... or %programdata%\netfix\out if the toolkit folder is read-only . - write-netfixlog writes console + log.txt ; start-transcript captures the full console. - write-netfixsecret writes only to the console and is used for the generated account password and shell token. - run.json replaces the token option with . - ssh private keys live in ssh\id ed25519 and are excluded from git and the release package. powershell 5.1 and utf-8 bom windows powershell 5.1 reads a script without a bom using the system ansi code page. chinese strings then break the parser often reported as &quot;string is missing the terminator&quot; . all .ps1/.psm1/.psd1 files are therefore stored as utf-8 with bom , enforced by .editorconfig , .gitattributes , the test suite, and ci. known limitations - openssh binaries are not bundled; offline install requires the official zip. - net-reset netcfg -d is intentionally disruptive and requires a reboot. - reinstall-nic requires windows 10 1903+ for pnputil /remove-device . - the command channel is remote code execution by design; it is protected by a token and a scoped firewall rule, not a sandbox. - public relays are third-party infrastructure. - sfc / dism / driver reinstalls are long-running and cannot be fully tested in ci. - ci runs read-only/dry-run tests only; destructive paths require a vm snapshot."><h2>Architecture</h2><div class="src">docs/architecture.md</div><h3>Architecture</h3>
+<p>NetFix is a small, dependency-free Windows PowerShell 5.1 toolkit. The goal is not to be a framework; it is to make emergency network/SSH repair predictable, auditable, and reversible.</p>
+<h4>Layers</h4>
+<pre class="code" data-lang=""><code>NetFix.cmd
+  └─ netfix.ps1                  dispatcher: menu / -Action / -List / elevation relaunch
+       └─ src/NetFix.psm1        module loader
+            ├─ module/           shared primitives
+            │    ├─ 00-Preflight.ps1   run folder, log, confirmation, elevation
+            │    ├─ 10-Config.ps1      defaults + local override
+            │    ├─ 20-Logging.ps1     console + file + redacted secrets
+            │    ├─ 30-Network.ps1     adapters, TCP probes, NET class, firewall
+            │    ├─ 40-OpenSsh.ps1     discovery/install/config/account/keys
+            │    ├─ 50-Journal.ps1     change journal + reverse rollback
+            │    └─ 60-ShellProtocol.ps1 token-authenticated command framing
+            └─ actions/
+                 ├─ actions.psd1       action registry
+                 ├─ faulty/            actions run on the broken machine
+                 └─ helper/            actions run on the helper machine</code></pre>
+<h4>Action lifecycle</h4>
+<ol><li><code>netfix.ps1</code> loads <code>actions.psd1</code> and resolves an action id.</li><li><code>Start-NetFixRun</code> creates <code>out\runs\&lt;timestamp&gt;-&lt;rand&gt;\</code>:</li><li><code>run.json</code> (action, machine, options with <code>Token</code> redacted)</li><li><code>log.txt</code>, <code>transcript.txt</code></li><li><code>reports\</code> and <code>backup\</code></li><li>The action function receives <code>$Context</code> and <code>$Options</code>.</li><li>If the action needs administrator rights and the process is not elevated,</li></ol>
+<p>   <code>Assert-NetFixAdmin</code> relaunches <code>netfix.ps1</code> with the <strong>same options</strong> and    exits. The child gets <code>-NoPause</code>; the parent waits and pauses once.</p>
+<ol><li>Mutating steps:</li><li>honor <code>-DryRun</code> (no mutations, no journal entries);</li><li>ask for confirmation unless <code>-Yes</code>;</li><li>record reversible changes with <code>Add-NetFixJournal</code>.</li><li><code>Complete-NetFixRun</code> stops the transcript and prints the run folder.</li></ol>
+<h4>Why an action registry instead of 20 numbered BAT files</h4>
+<ul><li>One launcher, one elevation path, one logging path.</li><li>Adding an action is one function + one manifest entry.</li><li>Role (<code>faulty</code> / <code>helper</code>), risk (<code>read</code> / <code>repair</code> / <code>destructive</code> /</li></ul>
+<p>  <code>transport</code>), and admin requirements are data, not duplicated boilerplate.</p>
+<ul><li>The menu and <code>-List</code> are generated from the same registry, so they cannot</li></ul>
+<p>  drift apart.</p>
+<h4>Journal and rollback</h4>
+<p><code>out\journal.jsonl</code> is append-only. Each entry records:</p>
+<pre class="code" data-lang="json"><code>{"time":"...","runId":"...","action":"...","type":"firewall","name":"NetFix-SSH","data":{...},"note":"..."}</code></pre>
+<p><code>rollback</code> reads all entries, lists them, and reverses them newest-first. Supported types include:</p>
+<ul><li><code>firewall</code> – remove a <code>NetFix-*</code> rule</li><li><code>scheduled-task</code> – remove <code>NetFixSSH</code></li><li><code>local-user</code> / <code>group-membership</code> – remove the temporary account or group membership</li><li><code>static-ip</code> / <code>static-ip-old</code> – remove the NetFix address / restore previous ones</li><li><code>service</code> – restore sshd start type and state</li><li><code>file</code> – restore <code>sshd_config</code> from the run backup</li><li><code>registry-value</code> – restore a previous registry value</li><li><code>registry-import</code> – re-import a <code>.reg</code> backup (NET class, netcfg reset)</li><li><code>capability</code> – remove a Windows optional capability installed by NetFix</li><li><code>token-policy</code> – restore <code>LocalAccountTokenFilterPolicy</code></li></ul>
+<p><code>-KeepSSH</code> keeps the service, task, account, and group membership, which is the common case when the remote machine is still being used.</p>
+<h4>Elevation</h4>
+<p>The old scripts rebuilt the command line by hand and silently dropped switches such as <code>-DryRun</code> and <code>-KeepSSH</code>. NetFix centralizes this in <code>Get-NetFixElevationArguments</code>, which serializes <strong>every</strong> bound option, quotes paths with spaces, and appends <code>-NoPause</code>. The test suite asserts that <code>-DryRun</code>, <code>-Yes</code>, <code>-KeepSSH</code>, <code>-Port</code>, <code>-Stage</code>, <code>-BackupFile</code>, and <code>-Config</code> survive.</p>
+<h4>Network classification</h4>
+<p><code>Get-NetFixEthernetAdapters</code> explicitly excludes Wi-Fi/WLAN/802.11, Bluetooth, Hyper-V/VMware/VirtualBox, VPN/TAP, loopback, kernel debug, and WAN Miniport pseudo-adapters. This prevents the old failure mode where a "point-to-point" static IP was assigned to Wi-Fi or a phantom device.</p>
+<p><code>Get-NetFixLocalScopes</code> computes real CIDRs from usable IPv4 addresses, and firewall rules are created with <code>-RemoteAddress</code> scopes instead of <code>0.0.0.0</code>.</p>
+<h4>SSH discovery</h4>
+<p><code>Resolve-NetFixOpenSsh</code> checks, in order:</p>
+<ol><li><code>%ProgramFiles%\OpenSSH\sshd.exe</code></li><li><code>%ProgramFiles(x86)%\OpenSSH\sshd.exe</code></li><li><code>%SystemRoot%\System32\OpenSSH\sshd.exe</code></li><li><code>Get-Command sshd.exe</code></li><li>the <code>sshd</code> service <code>PathName</code></li></ol>
+<p>The client and <code>ssh-keygen</code> are resolved from the same directory, then from <code>Get-Command</code>, then from System32. Installation order is: system component → <code>vendor\OpenSSH-Win64.zip</code> → Windows optional capability. The client capability is installed too if needed for tunnels.</p>
+<h4>Logging and secrets</h4>
+<ul><li>Everything is written under <code>out\runs\...</code> (or <code>%ProgramData%\NetFix\out</code></li></ul>
+<p>  if the toolkit folder is read-only).</p>
+<ul><li><code>Write-NetFixLog</code> writes console + <code>log.txt</code>; <code>Start-Transcript</code> captures the</li></ul>
+<p>  full console.</p>
+<ul><li><code>Write-NetFixSecret</code> writes only to the console and is used for the generated</li></ul>
+<p>  account password and shell token.</p>
+<ul><li><code>run.json</code> replaces the <code>Token</code> option with <code>***</code>.</li><li>SSH private keys live in <code>ssh\id_ed25519</code> and are excluded from Git and the</li></ul>
+<p>  release package.</p>
+<h4>PowerShell 5.1 and UTF-8 BOM</h4>
+<p>Windows PowerShell 5.1 reads a script without a BOM using the system ANSI code page. Chinese strings then break the parser (often reported as "string is missing the terminator"). All <code>.ps1/.psm1/.psd1</code> files are therefore stored as <strong>UTF-8 with BOM</strong>, enforced by <code>.editorconfig</code>, <code>.gitattributes</code>, the test suite, and CI.</p>
+<h4>Known limitations</h4>
+<ul><li>OpenSSH binaries are not bundled; offline install requires the official zip.</li><li><code>net-reset</code> (<code>netcfg -d</code>) is intentionally disruptive and requires a reboot.</li><li><code>reinstall-nic</code> requires Windows 10 1903+ for <code>pnputil /remove-device</code>.</li><li>The command channel is remote code execution by design; it is protected by a</li></ul>
+<p>  token and a scoped firewall rule, not a sandbox.</p>
+<ul><li>Public relays are third-party infrastructure.</li><li><code>sfc</code> / <code>DISM</code> / driver reinstalls are long-running and cannot be fully</li></ul>
+<p>  tested in CI.</p>
+<ul><li>CI runs read-only/dry-run tests only; destructive paths require a VM snapshot.</li></ul></section><section class="card" id="s4" data-text="远程通道对比 通道 依赖 认证 适用 风险 --- --- --- --- --- ssh 直连 openssh server 密码/公钥 同网段、点对点、蓝牙 pan 低；注意端口和防火墙范围 蓝牙 pan + ssh 蓝牙配对 + 网络共享 同上 所有网卡都坏、蓝牙正常 低；速度慢 局域网直连命令通道 无需 sshd hmac 令牌 同网段，sshd 完全起不来 中；令牌即权限 反向隧道 + ssh sshd + 公网中转 密码/公钥 不同网段但有互联网 中；流量经第三方 命令通道 + 隧道 ssh 客户端 + 公网中转 hmac 令牌 不同网段且 sshd 不可用 中高；第三方 + 远程执行 建议顺序 1. 同网段 ：ssh 直连。 2. 同网段但 sshd 坏了 ： direct-server （令牌）。 3. 所有 pci/usb 网卡 code 56 ： bth-link （蓝牙 pan）。 4. 不同网段且有互联网 ： tunnel 。 5. 不同网段 + sshd 不可用 ： shell-server -relay serveo.net 。 安全边界 - 所有监听端口都尽量通过防火墙限制到本机实际网段； direct-server / shell-server 会先探测本机 ipv4 并计算 cidr。 - 命令通道启动前需要人工确认（除非 -yes ）；令牌写入 run.json 时替换为 。 - 命令通道协议： base64 命令 .hmac-sha256 token, base64 + lf ；服务端校验失败直接拒绝。 - 令牌由 rngcryptoserviceprovider 生成，只打印到控制台，不写入日志。 - ssh 通道的 sshd config 会写入 allowusers ，只允许该救援账户登录。 - 隧道是第三方服务，只应临时使用；完成后关闭窗口并运行 rollback 。 - 不要在没有授权的机器上使用；只用于自己的设备或明确授权的救援。"><h2>远程通道对比</h2><div class="src">docs/transports.md</div><h3>远程通道对比</h3>
+<div class="tw"><table><thead><tr><th>通道</th><th>依赖</th><th>认证</th><th>适用</th><th>风险</th></tr></thead><tbody><tr><td>SSH 直连</td><td>OpenSSH Server</td><td>密码/公钥</td><td>同网段、点对点、蓝牙 PAN</td><td>低；注意端口和防火墙范围</td></tr><tr><td>蓝牙 PAN + SSH</td><td>蓝牙配对 + 网络共享</td><td>同上</td><td>所有网卡都坏、蓝牙正常</td><td>低；速度慢</td></tr><tr><td>局域网直连命令通道</td><td>无需 sshd</td><td>HMAC 令牌</td><td>同网段，sshd 完全起不来</td><td>中；令牌即权限</td></tr><tr><td>反向隧道 + SSH</td><td>sshd + 公网中转</td><td>密码/公钥</td><td>不同网段但有互联网</td><td>中；流量经第三方</td></tr><tr><td>命令通道 + 隧道</td><td>ssh 客户端 + 公网中转</td><td>HMAC 令牌</td><td>不同网段且 sshd 不可用</td><td>中高；第三方 + 远程执行</td></tr></tbody></table></div>
+<h4>建议顺序</h4>
+<ol><li><strong>同网段</strong>：SSH 直连。</li><li><strong>同网段但 sshd 坏了</strong>：<code>direct-server</code>（令牌）。</li><li><strong>所有 PCI/USB 网卡 Code 56</strong>：<code>bth-link</code>（蓝牙 PAN）。</li><li><strong>不同网段且有互联网</strong>：<code>tunnel</code>。</li><li><strong>不同网段 + sshd 不可用</strong>：<code>shell-server -Relay serveo.net</code>。</li></ol>
+<h4>安全边界</h4>
+<ul><li>所有监听端口都尽量通过防火墙限制到本机实际网段；<code>direct-server</code> / <code>shell-server</code> 会先探测本机 IPv4 并计算 CIDR。</li><li>命令通道启动前需要人工确认（除非 <code>-Yes</code>）；令牌写入 <code>run.json</code> 时替换为 <code>***</code>。</li><li>命令通道协议：<code>base64(命令).HMAC-SHA256(token, base64) + LF</code>；服务端校验失败直接拒绝。</li><li>令牌由 <code>RNGCryptoServiceProvider</code> 生成，只打印到控制台，不写入日志。</li><li>SSH 通道的 <code>sshd_config</code> 会写入 <code>AllowUsers &lt;remoteUser&gt;</code>，只允许该救援账户登录。</li><li>隧道是第三方服务，只应临时使用；完成后关闭窗口并运行 <code>rollback</code>。</li><li>不要在没有授权的机器上使用；只用于自己的设备或明确授权的救援。</li></ul></section><section class="card" id="s5" data-text="发布到 github 这份文档是给维护者看的，不是给最终用户看的。 不想用 git 命令行？ 直接看 网页拖拽上传步骤 github-web-upload.md 。 那份文档只讲 github 网页操作：上传源码到仓库、上传 zip 到 releases。 1. 初始化仓库 .gitignore 已排除： - out/ （运行产物、报告、journal） - config/netfix.local.json （本机覆盖） - ssh/id ed25519 （私钥） - vendor/ .zip （第三方二进制） - dist/ （构建产物） 提交前检查： 2. 仓库设置建议 在 github 仓库 settings 中： - actions → general ：允许运行工作流（默认即可）。 - code security and analysis ：启用 dependabot alerts、secret scanning。 - security → advisories ：启用私密漏洞报告（配合 security.md ）。 - branches ：为 main 添加保护规则（要求 ci 通过、禁止强推）。 - about ：填写描述和 topics，例如 windows , powershell , network , ssh , code-56 , rescue , sysadmin 。 3. 发布版本 版本号在 version ，模块版本在 src/netfix.psd1 ，变更记录在 changelog.md 。发布前同步这三处。 推送 v 标签后， .github/workflows/release.yml 会： 1. 在 windows-latest 上跑自测； 2. 生成 dist/netfix-2.0.0.zip 和 sha256sums.txt ； 3. 用 gh release create 创建 github release 并上传附件。 也可以手动在 actions 页面运行 release 工作流。 4. 发布前人工检查 - tests/invoke-tests.ps1 全绿；psscriptanalyzer 无 error。 - tools/build.ps1 能生成 zip。 - 解压 zip 后双击 netfix.cmd 能打开菜单。 - netfix.ps1 -list 显示 17 个动作。 - 发布包中不含 out/ 、 ssh/id 、 config/netfix.local.json 、 vendor/ .zip 。 - readme 中的 release 文件名与 version 一致。 - 在 vm 快照中至少验证 diagnose 和一个 -dryrun 。 - 如果本次改动了破坏性动作，在 vm 中完整走一遍修复 + 回滚。 5. 版本号规则 - 修复脚本错误、文档更新： 2.0.x - 新增动作/参数、行为变化： 2.x.0 - 协议、配置格式、回滚语义不兼容： 3.0.0 6. 不要把什么提交上去 - 真实机器的 out/runs 报告、ip、账户名、token、密码。 - netclass backup .reg 、 drv backup/ 等现场备份。 - 任何私钥。 - 第三方 openssh-win64.zip （除非你确认许可证允许再分发；默认不打包）。"><h2>发布到 GitHub</h2><div class="src">docs/publishing.md</div><h3>发布到 GitHub</h3>
+<p>这份文档是给维护者看的，不是给最终用户看的。</p>
+<blockquote><p><strong>不想用 git 命令行？</strong> 直接看 <a href="github-web-upload.md">网页拖拽上传步骤</a>。 那份文档只讲 GitHub 网页操作：上传源码到仓库、上传 ZIP 到 Releases。</p></blockquote>
+<h4>1. 初始化仓库</h4>
+<pre class="code" data-lang="powershell"><code>cd E:\Desktop\NetFix
+git init
+git add .
+git commit -m "NetFix v2: portable Windows network rescue toolkit"
+git branch -M main
+git remote add origin https://github.com/&lt;owner&gt;/&lt;repo&gt;.git
+git push -u origin main</code></pre>
+<p><code>.gitignore</code> 已排除：</p>
+<ul><li><code>out/</code>（运行产物、报告、journal）</li><li><code>config/netfix.local.json</code>（本机覆盖）</li><li><code>ssh/id_ed25519*</code>（私钥）</li><li><code>vendor/*.zip</code>（第三方二进制）</li><li><code>dist/</code>（构建产物）</li></ul>
+<p>提交前检查：</p>
+<pre class="code" data-lang="powershell"><code>git status --short
+# 确认没有 out/、id_ed25519、*.zip、netfix.local.json</code></pre>
+<h4>2. 仓库设置建议</h4>
+<p>在 GitHub 仓库 Settings 中：</p>
+<ul><li><strong>Actions → General</strong>：允许运行工作流（默认即可）。</li><li><strong>Code security and analysis</strong>：启用 Dependabot alerts、Secret scanning。</li><li><strong>Security → Advisories</strong>：启用私密漏洞报告（配合 <code>SECURITY.md</code>）。</li><li><strong>Branches</strong>：为 <code>main</code> 添加保护规则（要求 CI 通过、禁止强推）。</li><li><strong>About</strong>：填写描述和 topics，例如</li></ul>
+<p>  <code>windows</code>, <code>powershell</code>, <code>network</code>, <code>ssh</code>, <code>code-56</code>, <code>rescue</code>, <code>sysadmin</code>。</p>
+<h4>3. 发布版本</h4>
+<p>版本号在 <code>VERSION</code>，模块版本在 <code>src/NetFix.psd1</code>，变更记录在 <code>CHANGELOG.md</code>。发布前同步这三处。</p>
+<pre class="code" data-lang="powershell"><code># 1) 本地验证
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Invoke-Tests.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
+
+# 2) 打标签并推送
+git add VERSION src/NetFix.psd1 CHANGELOG.md
+git commit -m "Release v2.0.0"
+git tag v2.0.0
+git push
+git push origin v2.0.0</code></pre>
+<p>推送 <code>v*</code> 标签后，<code>.github/workflows/release.yml</code> 会：</p>
+<ol><li>在 <code>windows-latest</code> 上跑自测；</li><li>生成 <code>dist/NetFix-2.0.0.zip</code> 和 <code>SHA256SUMS.txt</code>；</li><li>用 <code>gh release create</code> 创建 GitHub Release 并上传附件。</li></ol>
+<p>也可以手动在 Actions 页面运行 <code>Release</code> 工作流。</p>
+<h4>4. 发布前人工检查</h4>
+<ul><li>[ ] <code>tests/Invoke-Tests.ps1</code> 全绿；PSScriptAnalyzer 无 Error。</li><li>[ ] <code>tools/build.ps1</code> 能生成 ZIP。</li><li>[ ] 解压 ZIP 后双击 <code>NetFix.cmd</code> 能打开菜单。</li><li>[ ] <code>netfix.ps1 -List</code> 显示 17 个动作。</li><li>[ ] 发布包中不含 <code>out/</code>、<code>ssh/id_<em></code>、<code>config/netfix.local.json</code>、<code>vendor/</em>.zip</code>。</li><li>[ ] README 中的 Release 文件名与 <code>VERSION</code> 一致。</li><li>[ ] 在 VM 快照中至少验证 <code>diagnose</code> 和一个 <code>-DryRun</code>。</li><li>[ ] 如果本次改动了破坏性动作，在 VM 中完整走一遍修复 + 回滚。</li></ul>
+<h4>5. 版本号规则</h4>
+<ul><li>修复脚本错误、文档更新：<code>2.0.x</code></li><li>新增动作/参数、行为变化：<code>2.x.0</code></li><li>协议、配置格式、回滚语义不兼容：<code>3.0.0</code></li></ul>
+<h4>6. 不要把什么提交上去</h4>
+<ul><li>真实机器的 <code>out/runs</code> 报告、IP、账户名、token、密码。</li><li><code>NetClass_backup_*.reg</code>、<code>drv_backup/</code> 等现场备份。</li><li>任何私钥。</li><li>第三方 <code>OpenSSH-Win64.zip</code>（除非你确认许可证允许再分发；默认不打包）。</li></ul></section><section class="card" id="s6" data-text="不用 git：在 github 网页直接上传 这份文档只讲 网页拖拽上传 ，不需要 git init 、 git push 。 要分清两件事： 1. 源代码 — 上传到仓库文件区（github 的 code 页面）。 2. 给用户下载的工具包 — 上传到 releases 的附件里。 0. 先准备一个干净目录 发布包已经整理好了： 这个目录里没有： - out/ （运行报告） - ssh/id ed25519 （私钥） - config/netfix.local.json （本机配置） - vendor/ .zip （第三方二进制） 它包含： - netfix.cmd 、 netfix.ps1 、 src/ 、 config/ 、 docs/ 、 tests/ 、 tools/ - readme.md 、 readme.en.md 、 license 、 security.md 、 contributing.md - .github/ （ci 和 release 工作流） - .editorconfig 、 .gitattributes 、 .gitignore 如果你改过源码，先重新生成： 1. 创建仓库 1. 打开 https://github.com/new 2. repository name 填 netfix 3. 选择 public 4. 不要 勾选 “add a readme file”“add .gitignore”“choose a license” （发布包里已经有这些文件，空仓库上传最干净） 5. 点 create repository 2. 上传源代码（网页拖拽） 1. 在 windows 资源管理器打开： 2. 按 ctrl+a 选中 里面的所有文件和文件夹 。 - 注意：是打开文件夹后选中里面的内容， 不要 直接把 netfix-2.0.0 这个文件夹拖进去，否则仓库里会多一层 netfix-2.0.0/ 。 3. 在浏览器打开新仓库，点： add file → upload files 4. 把选中的内容拖到上传区域。 5. 确认列表里能看到： - readme.md - netfix.cmd - netfix.ps1 - src/ 、 config/ 、 docs/ 、 tests/ 、 tools/ - .github/ 、 .editorconfig 、 .gitattributes 、 .gitignore 6. 在下方 commit changes 里填： 7. 点 commit changes 。 如果看不到 .github / .gitignore windows 资源管理器默认可能隐藏“点开头”的文件。打开： 查看 → 显示 → 隐藏的项目 然后再选中上传。 .github 不上传的话，ci 和 release 工作流不会运行。 文件数量限制 github 网页一次最多上传约 100 个文件 ，单文件最大 25 mb 。 这个发布包约 60 个文件、zip 约 100 kb，一次能传完。 如果以后文件变多，分批上传即可。 3. 检查 ci 上传完成后： 1. 打开仓库的 actions 标签。 2. 应该看到 ci 工作流自动运行。 3. 它会做： - 24 项自测 - psscriptanalyzer - 打包 4. 全绿说明仓库结构、bom、文档、脚本都正常。 第一次运行可能需要点一下 “i understand my workflows, go ahead and enable them”。 4. 上传工具包到 releases（给用户下载） 1. 打开仓库右侧 releases → draft a new release 。 2. tag 填 v2.0.0 ，标题填 netfix v2.0.0 。 3. 把这两个文件拖到 “attach binaries” 区域： 4. 可以点 “generate release notes”，或写一段说明。 5. 点 publish release 。 这样普通用户只需在 releases 下载 zip，不需要看源码。 5. 不要上传的东西 以下内容只应留在本机： - out/ （运行日志、报告、journal） - ssh/id ed25519 、 ssh/id ed25519.pub - config/netfix.local.json - vendor/ .zip （除非你确认许可证允许再分发） - netclass backup .reg 、 drv backup/ 等现场备份 - 任何包含 ip、账户名、token、密码的截图或文本 6. 常见问题 q: 拖整个文件夹进去，为什么仓库里多了一层 netfix-2.0.0/ ？ 因为你拖的是文件夹本身。打开它， ctrl+a 选中里面的内容再拖。 q: 上传后 ci 没运行？ 检查仓库根目录是否有 .github/workflows/ci.yml 。没有就是 .github 没上传；补传即可。 q: 我可以只上传 zip 吗？ 可以，但那是“发布附件”，不是源码仓库。建议源码上传到 code，zip 上传到 releases。 q: 以后修改代码怎么办？ 网页上直接点文件 → 铅笔图标编辑，或再次 add file → upload files 覆盖对应文件；也可以在本地改完后重新上传。需要正式版本管理时再学 git 。"><h2>不用 git：在 GitHub 网页直接上传</h2><div class="src">docs/github-web-upload.md</div><h3>不用 git：在 GitHub 网页直接上传</h3>
+<p>这份文档只讲<strong>网页拖拽上传</strong>，不需要 <code>git init</code>、<code>git push</code>。</p>
+<p>要分清两件事：</p>
+<ol><li><strong>源代码</strong> — 上传到仓库文件区（GitHub 的 <code>Code</code> 页面）。</li><li><strong>给用户下载的工具包</strong> — 上传到 <code>Releases</code> 的附件里。</li></ol>
+<h4>0. 先准备一个干净目录</h4>
+<p>发布包已经整理好了：</p>
+<pre class="code" data-lang=""><code>E:\Desktop\NetFix\dist\NetFix-2.0.0\</code></pre>
+<p>这个目录里没有：</p>
+<ul><li><code>out/</code>（运行报告）</li><li><code>ssh/id_ed25519</code>（私钥）</li><li><code>config/netfix.local.json</code>（本机配置）</li><li><code>vendor/*.zip</code>（第三方二进制）</li></ul>
+<p>它包含：</p>
+<ul><li><code>NetFix.cmd</code>、<code>netfix.ps1</code>、<code>src/</code>、<code>config/</code>、<code>docs/</code>、<code>tests/</code>、<code>tools/</code></li><li><code>README.md</code>、<code>README.en.md</code>、<code>LICENSE</code>、<code>SECURITY.md</code>、<code>CONTRIBUTING.md</code></li><li><code>.github/</code>（CI 和 Release 工作流）</li><li><code>.editorconfig</code>、<code>.gitattributes</code>、<code>.gitignore</code></li></ul>
+<p>如果你改过源码，先重新生成：</p>
+<pre class="code" data-lang="powershell"><code>cd E:\Desktop\NetFix
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1</code></pre>
+<h4>1. 创建仓库</h4>
+<ol><li>打开 https://github.com/new</li><li>Repository name 填 <code>NetFix</code></li><li>选择 Public</li><li><strong>不要</strong>勾选 “Add a README file”“Add .gitignore”“Choose a license”</li></ol>
+<p>   （发布包里已经有这些文件，空仓库上传最干净）</p>
+<ol><li>点 Create repository</li></ol>
+<h4>2. 上传源代码（网页拖拽）</h4>
+<ol><li>在 Windows 资源管理器打开：</li></ol>
+<p>   ``<code>    E:\Desktop\NetFix\dist\NetFix-2.0.0    </code>``</p>
+<ol><li>按 <code>Ctrl+A</code> 选中<strong>里面的所有文件和文件夹</strong>。</li><li>注意：是打开文件夹后选中里面的内容，<strong>不要</strong>直接把 <code>NetFix-2.0.0</code> 这个文件夹拖进去，否则仓库里会多一层 <code>NetFix-2.0.0/</code>。</li><li>在浏览器打开新仓库，点：</li></ol>
+<p>   <strong>Add file → Upload files</strong></p>
+<ol><li>把选中的内容拖到上传区域。</li><li>确认列表里能看到：</li><li><code>README.md</code></li><li><code>NetFix.cmd</code></li><li><code>netfix.ps1</code></li><li><code>src/</code>、<code>config/</code>、<code>docs/</code>、<code>tests/</code>、<code>tools/</code></li><li><code>.github/</code>、<code>.editorconfig</code>、<code>.gitattributes</code>、<code>.gitignore</code></li><li>在下方 Commit changes 里填：</li></ol>
+<p>   ``<code>    NetFix v2: Windows network rescue toolkit    </code>``</p>
+<ol><li>点 <strong>Commit changes</strong>。</li></ol>
+<h5>如果看不到 <code>.github</code> / <code>.gitignore</code></h5>
+<p>Windows 资源管理器默认可能隐藏“点开头”的文件。打开：</p>
+<p><strong>查看 → 显示 → 隐藏的项目</strong></p>
+<p>然后再选中上传。<code>.github</code> 不上传的话，CI 和 Release 工作流不会运行。</p>
+<h5>文件数量限制</h5>
+<p>GitHub 网页一次最多上传约 <strong>100 个文件</strong>，单文件最大 <strong>25 MB</strong>。 这个发布包约 60 个文件、ZIP 约 100 KB，一次能传完。 如果以后文件变多，分批上传即可。</p>
+<h4>3. 检查 CI</h4>
+<p>上传完成后：</p>
+<ol><li>打开仓库的 <strong>Actions</strong> 标签。</li><li>应该看到 <code>CI</code> 工作流自动运行。</li><li>它会做：</li><li>24 项自测</li><li>PSScriptAnalyzer</li><li>打包</li><li>全绿说明仓库结构、BOM、文档、脚本都正常。</li></ol>
+<blockquote><p>第一次运行可能需要点一下 “I understand my workflows, go ahead and enable them”。</p></blockquote>
+<h4>4. 上传工具包到 Releases（给用户下载）</h4>
+<ol><li>打开仓库右侧 <strong>Releases</strong> → <strong>Draft a new release</strong>。</li><li>Tag 填 <code>v2.0.0</code>，标题填 <code>NetFix v2.0.0</code>。</li><li>把这两个文件拖到 “Attach binaries” 区域：</li></ol>
+<p>   ``<code>    E:\Desktop\NetFix\dist\NetFix-2.0.0.zip    E:\Desktop\NetFix\dist\SHA256SUMS.txt    </code>``</p>
+<ol><li>可以点 “Generate release notes”，或写一段说明。</li><li>点 <strong>Publish release</strong>。</li></ol>
+<p>这样普通用户只需在 Releases 下载 ZIP，不需要看源码。</p>
+<h4>5. 不要上传的东西</h4>
+<p>以下内容只应留在本机：</p>
+<ul><li><code>out/</code>（运行日志、报告、journal）</li><li><code>ssh/id_ed25519</code>、<code>ssh/id_ed25519.pub</code></li><li><code>config/netfix.local.json</code></li><li><code>vendor/*.zip</code>（除非你确认许可证允许再分发）</li><li><code>NetClass_backup_*.reg</code>、<code>drv_backup/</code> 等现场备份</li><li>任何包含 IP、账户名、token、密码的截图或文本</li></ul>
+<h4>6. 常见问题</h4>
+<p><strong>Q: 拖整个文件夹进去，为什么仓库里多了一层 <code>NetFix-2.0.0/</code>？</strong> 因为你拖的是文件夹本身。打开它，<code>Ctrl+A</code> 选中里面的内容再拖。</p>
+<p><strong>Q: 上传后 CI 没运行？</strong> 检查仓库根目录是否有 <code>.github/workflows/ci.yml</code>。没有就是 <code>.github</code> 没上传；补传即可。</p>
+<p><strong>Q: 我可以只上传 ZIP 吗？</strong> 可以，但那是“发布附件”，不是源码仓库。建议源码上传到 Code，ZIP 上传到 Releases。</p>
+<p><strong>Q: 以后修改代码怎么办？</strong> 网页上直接点文件 → 铅笔图标编辑，或再次 Add file → Upload files 覆盖对应文件；也可以在本地改完后重新上传。需要正式版本管理时再学 <code>git</code>。</p></section>
+    <div id="none" class="empty" style="display:none">没有匹配的内容</div>
+  </div>
+</main>
+<footer>
+  <span>仅用于自有或获授权的 Windows 机器</span>
+  <span class="sp"></span>
+  <a href="https://github.com/Mistweir/NetFix">GitHub</a>
+  <a href="https://github.com/Mistweir/NetFix/blob/main/LICENSE">License</a>
+  <span>© 2026 Mistweir</span>
+</footer>
+<script>
+(function(){
+  var root=document.documentElement;
+  var saved=localStorage.getItem('theme');
+  if(saved) root.dataset.theme=saved;
+  document.getElementById('theme').onclick=function(){
+    var t=root.dataset.theme==='light'?'dark':'light';
+    root.dataset.theme=t; localStorage.setItem('theme',t);
+  };
+  var bar=document.getElementById('bar');
+  addEventListener('scroll',function(){
+    var h=document.body.scrollHeight-innerHeight;
+    bar.style.width=(h>0?(scrollY/h*100):0)+'%';
+  },{passive:true});
+  var side=document.querySelector('.side'), menu=document.getElementById('menu');
+  if(menu) menu.onclick=function(){side.classList.toggle('open')};
+  var links=[].slice.call(document.querySelectorAll('.side a[href^="#"]'));
+  var secs=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1))});
+  function active(){
+    var y=scrollY+120, idx=0;
+    secs.forEach(function(s,i){ if(s && s.offsetTop<=y) idx=i; });
+    links.forEach(function(a,i){a.classList.toggle('active',i===idx)});
+  }
+  addEventListener('scroll',active,{passive:true}); active();
+  var q=document.getElementById('q');
+  function search(){
+    var v=(q.value||'').trim().toLowerCase();
+    var shown=0;
+    document.querySelectorAll('section.card').forEach(function(s){
+      var ok=!v || s.dataset.text.indexOf(v)>=0;
+      s.style.display=ok?'':'none'; s.classList.toggle('hit',!!v&&ok); if(ok) shown++;
+    });
+    links.forEach(function(a){
+      var id=a.getAttribute('href').slice(1); var s=document.getElementById(id);
+      var ok=!v || (s && s.dataset.text.indexOf(v)>=0);
+      a.style.display=ok?'':'none';
+    });
+    var badge=document.getElementById('hits');
+    if(badge) badge.textContent=v?shown+' 个结果':'';
+    if(v && shown===0) document.getElementById('none').style.display='block';
+    else document.getElementById('none').style.display='none';
+  }
+  if(q){ q.addEventListener('input',search); addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();q.focus();}
+    if(e.key==='Escape'){q.value='';search();q.blur();}
+  });}
+  search();
+})();
+</script>
+</body>
+</html>
